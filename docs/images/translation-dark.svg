@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 400" width="1040" height="400" role="img" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif">
+<title>Two models&#x27; maps of the same texts, lined up</title>
+<defs><marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#7d8590"/></marker></defs>
+<rect x="10" y="64" width="320" height="290" rx="10" fill="#151b23" stroke="#3d444d" stroke-width="1.5"/>
+<text x="170" y="26" font-size="17" font-weight="600" text-anchor="middle" fill="#f0f6fc">Main model</text>
+<text x="170" y="49" font-size="14" font-weight="400" text-anchor="middle" fill="#9198a1">how your index is laid out</text>
+<circle cx="84.0" cy="157.0" r="6" fill="#ff8593"/>
+<circle cx="108.0" cy="133.0" r="6" fill="#ff8593"/>
+<circle cx="120.0" cy="165.0" r="6" fill="#ff8593"/>
+<circle cx="78.0" cy="189.0" r="6" fill="#ff8593"/>
+<circle cx="228.0" cy="151.0" r="6" fill="#4fd1c5"/>
+<circle cx="258.0" cy="175.0" r="6" fill="#4fd1c5"/>
+<circle cx="218.0" cy="185.0" r="6" fill="#4fd1c5"/>
+<circle cx="264.0" cy="137.0" r="6" fill="#4fd1c5"/>
+<circle cx="148.0" cy="275.0" r="6" fill="#e3b341"/>
+<circle cx="182.0" cy="293.0" r="6" fill="#e3b341"/>
+<circle cx="194.0" cy="259.0" r="6" fill="#e3b341"/>
+<circle cx="128.0" cy="301.0" r="6" fill="#e3b341"/>
+<rect x="360" y="64" width="320" height="290" rx="10" fill="#151b23" stroke="#3d444d" stroke-width="1.5"/>
+<text x="520" y="26" font-size="17" font-weight="600" text-anchor="middle" fill="#f0f6fc">Backup model</text>
+<text x="520" y="49" font-size="14" font-weight="400" text-anchor="middle" fill="#9198a1">same texts, different positions</text>
+<circle cx="602.8" cy="153.5" r="6" fill="#ff8593"/>
+<circle cx="602.5" cy="193.9" r="6" fill="#ff8593"/>
+<circle cx="580.1" cy="189.4" r="6" fill="#ff8593"/>
+<circle cx="565.4" cy="137.1" r="6" fill="#ff8593"/>
+<circle cx="550.8" cy="285.9" r="6" fill="#4fd1c5"/>
+<circle cx="510.1" cy="288.6" r="6" fill="#4fd1c5"/>
+<circle cx="528.3" cy="260.4" r="6" fill="#4fd1c5"/>
+<circle cx="540.5" cy="321.4" r="6" fill="#4fd1c5"/>
+<circle cx="477.5" cy="159.0" r="6" fill="#e3b341"/>
+<circle cx="439.3" cy="189.3" r="6" fill="#e3b341"/>
+<circle cx="472.0" cy="216.6" r="6" fill="#e3b341"/>
+<circle cx="465.6" cy="133.2" r="6" fill="#e3b341"/>
+<rect x="710" y="64" width="320" height="290" rx="10" fill="#1c1d3a" stroke="#8b87ff" stroke-width="1.5"/>
+<text x="870" y="26" font-size="17" font-weight="600" text-anchor="middle" fill="#c3c1ff">Backup, translated</text>
+<text x="870" y="49" font-size="14" font-weight="400" text-anchor="middle" fill="#9198a1">lined up with your index again</text>
+<circle cx="784.0" cy="157.0" r="11" fill="none" stroke="#ff8593" stroke-width="1.5" stroke-dasharray="3 3"/>
+<circle cx="808.0" cy="133.0" r="11" fill="none" stroke="#ff8593" stroke-width="1.5" stroke-dasharray="3 3"/>
+<circle cx="820.0" cy="165.0" r="11" fill="none" stroke="#ff8593" stroke-width="1.5" stroke-dasharray="3 3"/>
+<circle cx="778.0" cy="189.0" r="11" fill="none" stroke="#ff8593" stroke-width="1.5" stroke-dasharray="3 3"/>
+<circle cx="928.0" cy="151.0" r="11" fill="none" stroke="#4fd1c5" stroke-width="1.5" stroke-dasharray="3 3"/>
+<circle cx="958.0" cy="175.0" r="11" fill="none" stroke="#4fd1c5" stroke-width="1.5" stroke-dasharray="3 3"/>
+<circle cx="918.0" cy="185.0" r="11" fill="none" stroke="#4fd1c5" stroke-width="1.5" stroke-dasharray="3 3"/>
+<circle cx="964.0" cy="137.0" r="11" fill="none" stroke="#4fd1c5" stroke-width="1.5" stroke-dasharray="3 3"/>
+<circle cx="848.0" cy="275.0" r="11" fill="none" stroke="#e3b341" stroke-width="1.5" stroke-dasharray="3 3"/>
+<circle cx="882.0" cy="293.0" r="11" fill="none" stroke="#e3b341" stroke-width="1.5" stroke-dasharray="3 3"/>
+<circle cx="894.0" cy="259.0" r="11" fill="none" stroke="#e3b341" stroke-width="1.5" stroke-dasharray="3 3"/>
+<circle cx="828.0" cy="301.0" r="11" fill="none" stroke="#e3b341" stroke-width="1.5" stroke-dasharray="3 3"/>
+<circle cx="784.1" cy="158.5" r="6" fill="#ff8593"/>
+<circle cx="820.5" cy="141.3" r="6" fill="#ff8593"/>
+<circle cx="826.2" cy="163.3" r="6" fill="#ff8593"/>
+<circle cx="785.5" cy="199.3" r="6" fill="#ff8593"/>
+<circle cx="925.9" cy="147.8" r="6" fill="#4fd1c5"/>
+<circle cx="946.0" cy="183.3" r="6" fill="#4fd1c5"/>
+<circle cx="912.6" cy="179.2" r="6" fill="#4fd1c5"/>
+<circle cx="962.3" cy="141.7" r="6" fill="#4fd1c5"/>
+<circle cx="843.4" cy="269.0" r="6" fill="#e3b341"/>
+<circle cx="887.3" cy="290.2" r="6" fill="#e3b341"/>
+<circle cx="897.7" cy="249.0" r="6" fill="#e3b341"/>
+<circle cx="825.4" cy="290.9" r="6" fill="#e3b341"/>
+<path d="M684 209H706" fill="none" stroke="#7d8590" stroke-width="2" marker-end="url(#head)"/>
+<circle cx="250" cy="381" r="6" fill="#ff8593"/>
+<text x="264" y="386" font-size="14" font-weight="400" text-anchor="start" fill="#9198a1">Refunds</text>
+<circle cx="370" cy="381" r="6" fill="#4fd1c5"/>
+<text x="384" y="386" font-size="14" font-weight="400" text-anchor="start" fill="#9198a1">Deliveries</text>
+<circle cx="490" cy="381" r="6" fill="#e3b341"/>
+<text x="504" y="386" font-size="14" font-weight="400" text-anchor="start" fill="#9198a1">Logins</text>
+<circle cx="610" cy="381" r="8" fill="none" stroke="#9198a1" stroke-width="1.5" stroke-dasharray="3 3"/>
+<text x="626" y="386" font-size="14" font-weight="400" text-anchor="start" fill="#9198a1">where the main model put it</text>
+</svg>
