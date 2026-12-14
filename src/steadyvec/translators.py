@@ -35,13 +35,14 @@ def translation_model(source, target):
     return lambda function: Translator(source, target, function)
 
 
-def connect_translator(url, source, target, api_key=None):
+def connect_translator(url, source, target):
     """Use a translator hosted on a Hugging Face Inference Endpoint."""
+    address = httpx.URL(url)
     # Only Hugging Face may receive the Hugging Face key.
-    if httpx.URL(url).scheme != "https" or not httpx.URL(url).host.endswith(HUGGING_FACE):
+    if address.scheme != "https" or not address.host.endswith(HUGGING_FACE):
         raise ValueError(f"{url!r} is not a Hugging Face endpoint (https://...{HUGGING_FACE}). "
                          "For a translator hosted anywhere else, wrap a function with @translation_model(from, to).")
-    api_key = api_key or os.environ.get("HF_TOKEN")
+    api_key = os.environ.get("HF_TOKEN")
     if not api_key:
         raise ValueError("The Hugging Face translator needs an API key. Set HF_TOKEN.")
     return Translator(source, target, hugging_face_endpoint(url, api_key))

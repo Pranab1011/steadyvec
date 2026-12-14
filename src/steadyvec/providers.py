@@ -30,7 +30,7 @@ def connect(name, api_key=None, timeout=30):
     url, key_name = APIS[provider]
     api_key = api_key or os.environ.get(key_name)
     if not api_key:
-        raise ValueError(f"{name} needs an API key. Set {key_name} or pass api_key.")
+        raise ValueError(f"{name} needs an API key. Set {key_name}.")
     return EmbeddingModel(name, api_model(url, model, api_key, timeout))
 
 

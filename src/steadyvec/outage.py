@@ -24,5 +24,5 @@ def http_status(error):
         for name in ("status_code", "code", "status"):
             value = getattr(holder, name, None)
             if isinstance(value, int) and 100 <= value < 600:
-                return int(value)
+                return value
     return None
