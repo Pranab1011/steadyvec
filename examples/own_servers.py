@@ -1,14 +1,14 @@
-"""Both embedding models run on your own servers. SteadyVec finds and runs the translator between them."""
+"""Both embedding models run on your own servers. SteadyVec switches to the backup when the main one fails."""
 
 import os
 
 import httpx
 
-from steadyvec import Backup, embedding_model
+from steadyvec import Embedder, embedding_model
 
 
 def call_server(url, model, texts):
-    response = httpx.post(f"{url}/v1/embeddings", json={"model": model, "input": texts}, timeout=30)
+    response = httpx.post(f"{url}/v1/embeddings", json={"model": model, "input": texts}, timeout=5)
     response.raise_for_status()
     return [item["embedding"] for item in response.json()["data"]]
 
@@ -23,10 +23,10 @@ def backup_model(texts):
     return call_server(os.environ["BACKUP_URL"], "BAAI/bge-m3", texts)
 
 
-backup = Backup(main_model, backup_model)
+embed = Embedder(main_model, backup_model)
 
-# Returns vectors that fit the main model's index. The main server is never called.
-print(backup(["Where is my order?"]).shape)
+vectors = embed(["Where is my order?"])
+print(f"{len(vectors[0])} numbers from {vectors.model}, translated: {vectors.translated}")
 
 # If the translator runs on a server of yours too, wrap that call and pass it as the third argument:
 #
@@ -34,4 +34,4 @@ print(backup(["Where is my order?"]).shape)
 #     def my_translator(vectors):
 #         ...
 #
-#     backup = Backup(main_model, backup_model, my_translator)
+#     embed = Embedder(main_model, backup_model, my_translator)

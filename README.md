@@ -6,13 +6,13 @@
   SteadyVec
 </h1>
 
-![Status: in design](https://img.shields.io/badge/status-in_design-b7791f)
-![Planned for Python](https://img.shields.io/badge/planned_for-Python-3776AB?logo=python&logoColor=white)
+![Status: early version](https://img.shields.io/badge/status-early_version-b7791f)
+![Python 3.11 or later](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white)
 [![Apache 2.0](https://img.shields.io/badge/licence-Apache_2.0-4f46e5)](LICENSE)
 
 **Keep vector search working when your embedding provider goes down.**
 
-SteadyVec will be one function that replaces the one you use to create embeddings. On a normal day it
+SteadyVec is one function that replaces the one you use to create embeddings. On a normal day it
 calls your usual model. In an outage it switches to a backup and returns vectors that still fit the
 index you already have.
 
@@ -22,11 +22,13 @@ index you already have.
 </picture>
 
 > [!IMPORTANT]
-> **There is nothing to install yet.** This page describes the design. The code below shows how it is
-> meant to work and may change. The [roadmap](#roadmap) says what comes first.
+> **This is an early version.** Switching and translation work, but have only been tried against test servers,
+> not live providers. We haven't yet measured how good translated search is. Repairing what was
+> written during an outage, shown above, isn't built yet. Neither are the parts marked *planned* below. The
+> [roadmap](#roadmap) says what comes next.
 
 [The problem](#the-problem) ·
-[How you would use it](#how-you-would-use-it) ·
+[How to use it](#how-to-use-it) ·
 [How it works](#how-it-works) ·
 [Translation](#how-translation-works) ·
 [When you don't need it](#when-you-dont-need-it) ·
@@ -50,34 +52,84 @@ This project started with a real one. In December 2026, a security hold on one A
 services from their backup language model and their only embedding model at the same moment.
 [Read what happened](https://pranab.live/journal/one-account-two-failures).
 
-## How you would use it
+## How to use it
 
-Swap your embedding function for this one:
+It isn't on PyPI yet, so install it from GitHub:
+
+```bash
+pip install "git+https://github.com/Pranab1011/steadyvec"
+```
+
+### If you already have your models
+
+Say which model each of your functions calls, join them, and use the result in place of your old function:
 
 ```python
-from steadyvec import Embedder
+from steadyvec import Embedder, embedding_model
 
-embed = Embedder(
-    main="openai/text-embedding-3-small",
-    backup="azure/text-embedding-3-small",
-)
+@embedding_model("intfloat/multilingual-e5-large")
+def main_model(texts):
+    ...  # your current code: a list of texts in, one vector each out
+
+@embedding_model("BAAI/bge-m3")
+def backup_model(texts):
+    ...
+
+embed = Embedder(main_model, backup_model)
 
 vectors = embed(["Where is my order?"])
 ```
 
-Your database, your index and the rest of your code stay as they are.
+Your database, your index and the rest of your code stay as they are. The models can run anywhere, because
+SteadyVec only calls your functions. It uses their names to find a [translator](src/steadyvec/catalogue.json),
+which it downloads once and runs inside your app.
 
-There are two kinds of backup:
+To choose the translator yourself, pass a Hugging Face repo, an `.onnx` file or your own function:
+
+```python
+from steadyvec import translation_model
+
+@translation_model("BAAI/bge-m3", "intfloat/multilingual-e5-large")
+def my_translator(vectors):
+    ...
+
+embed = Embedder(main_model, backup_model, my_translator)
+```
+
+### If your models are on OpenAI or OpenRouter
+
+You don't need to write the functions. Set `OPENAI_API_KEY` and `OPENROUTER_API_KEY`, then use names:
+
+```python
+embed = Embedder(
+    main="openai/text-embedding-3-small",
+    backup="openrouter/qwen/qwen3-embedding-8b",
+)
+```
+
+### Good to know
+
+- **Give your main function a short timeout.** SteadyVec can only switch once your function gives up, and some
+  libraries wait for minutes by default.
+- **Create `embed` when your app starts.** The translator is downloaded then. After that it needs no network.
+- **Try the backup when you deploy,** with `embed.backup(["test"])`. A wrong key is better found before an outage.
+- **Note what you save during an outage.** `vectors.translated` says whether a result was translated, and
+  `vectors.model` says which model made it. Embed those items again afterwards.
+- **Use plain text.** The listed translators were trained on text with nothing added. If your model is set up to
+  add something like `query:` first, translation will probably be less accurate.
+- **In async code,** call `await asyncio.to_thread(embed, texts)`.
+
+### Choosing a backup
 
 | | Same model, another provider | A different model |
 |---|---|---|
-| **Example** | OpenAI's model, served by Azure | Amazon Titan, backed up by Voyage AI |
+| **Example** | `text-embedding-3-small` from OpenAI, backed up by the same model on Azure | `text-embedding-3-small`, backed up by Qwen3 |
 | **Needs translation** | No | Yes, with a translator prepared in advance |
-| **Search quality** | Should match your main provider; checked on sample texts first | Lower, and depends on the two models |
+| **Search quality** | Should match your main provider; check it on a few texts first | Lower, and depends on the two models |
 | **Choose it when** | Someone else hosts your model | Nobody else does |
-| **Planned for** | First release | Second release |
 
-**Use the same model whenever you can.** Translation is for when you can't.
+**Use the same model whenever you can.** Translation is for when you can't. Either way, pick a backup that doesn't
+share a provider or an account with your main model, or one problem can stop both.
 
 ## How it works
 
@@ -87,16 +139,17 @@ There are two kinds of backup:
 </picture>
 
 1. **Switch.** Timeouts, server errors, rate limits and account or billing blocks count as an outage. A
-   mistake in your request doesn't. SteadyVec keeps testing the main provider and returns to it once it recovers.
+   mistake in your request doesn't, and is raised as usual. After a minute, SteadyVec tries the main provider
+   again, and returns to it once it answers.
 2. **Translate.** The backup's vector is converted to fit your index. This step is skipped when both
    providers serve the same model.
-3. **Check.** Each translated vector is marked as trusted or not, so your app can use keyword search
+3. **Check** *(planned)*. Each translated vector is marked as trusted or not, so your app can use keyword search
    instead of showing poor results.
-4. **Outage log.** Everything you add to the index during the outage is noted.
-5. **Repair.** When the main provider is back, those items are embedded again with the main model, so no
+4. **Outage log** *(planned)*. Everything you add to the index during the outage is noted.
+5. **Repair** *(planned)*. When the main provider is back, those items are embedded again with the main model, so no
    translated vectors are left behind.
 
-Using the check, and repairing what was written, would look like this:
+The planned check and repair would look like this:
 
 ```python
 question = embed(["Where is my order?"])
@@ -125,8 +178,9 @@ both maps, you can work out how to turn one map to match the other.
 
 <sub>An illustration in two dimensions. Real embeddings have hundreds or thousands, and the match is never exact.</sub>
 
-**Before any outage**, you embed a sample of your own texts with both models and learn the conversion from
-those pairs. It can't be done later, because it needs the main model to be working.
+**Before any outage**, the conversion is learned from texts embedded with both models. SteadyVec uses translators
+others have already trained. Training one on your own texts is planned. Either way, it can't be done during the
+outage, because it needs the main model to be working.
 
 **During an outage**, converting a vector is a small calculation on your own machine.
 
@@ -140,8 +194,8 @@ Sometimes, and the evidence is mixed:
   closed only 16–18% of the gap to re-embedding. On a kind of text the translator hadn't seen, it was worse
   than no translation at all.
 
-That is why the check in step 3 exists, and why the first thing we'll publish is a benchmark. **If
-translation doesn't clearly beat keyword search, we won't ship it.** Switching between providers of the
+That is why the check in step 3 is planned, and why a benchmark comes next. **If translation doesn't clearly beat
+keyword search, we won't put it in a release.** Switching between providers of the
 same model is useful either way.
 
 ## When you don't need it
@@ -153,23 +207,26 @@ same model is useful either way.
 
 ## Related projects
 
-Others have worked on parts of this. SteadyVec plans to use existing translators where their licence allows it.
+Others have worked on parts of this. SteadyVec uses Queryn's translators, each pinned to a fixed version.
 
 | Project | What it does |
 |---|---|
 | [Queryn](https://huggingface.co/QuerynAi), [UniVec](https://huggingface.co/univec) | Ready-made translators between embedding models |
+| [OpenRouter](https://openrouter.ai/docs/features/embeddings), [LiteLLM](https://docs.litellm.ai/docs/routing) | Switching between providers. If yours offers the same model elsewhere, this may be all you need |
 | [EmbeddingAdapters](https://github.com/PotentiallyARobot/EmbeddingAdapters) | Translators with a confidence score, mainly for replacing a paid model with a local one |
 | [vec2vec](https://github.com/rjha18/vec2vec) | Research on translating without matching pairs of texts |
 | [EmbedFlow](https://github.com/arnsri33/embedflow), [embshift](https://github.com/alexandrmotologa/embshift), [Drift](https://github.com/aayush4vedi/drift-spark) | Planned moves from one embedding model to another |
 
-We haven't found one that handles a sudden outage from start to finish: switching, checking, switching
-back and repairing. If you know of one, please [tell us](https://github.com/Pranab1011/steadyvec/issues).
+We haven't found one that handles a sudden outage from start to finish: switching, translating, checking,
+switching back and repairing. If you know of one, please [tell us](https://github.com/Pranab1011/steadyvec/issues).
 
 ## Roadmap
 
-- [ ] **Benchmark:** existing translators against keyword search and full re-embedding, on public data
-- [ ] **First release:** the `Embedder` function, with automatic switching between providers of the same model
-- [ ] **Second release:** different models, with translation, the trust check, the outage log and repair
+- [x] **Switching and translation:** the `Embedder` function, with hosted models or your own
+- [ ] **Benchmark:** translated search against keyword search and full re-embedding, on public data
+- [ ] **First release** on PyPI, once it has run against live providers
+- [ ] **Trust check, outage log and repair**
+- [ ] **Larger translators:** run one on your own server instead of inside your app
 - [ ] **Train your own:** pick a good sample of your texts, train a small translator on it and measure the
       result, on your own machine or in your own cloud
 

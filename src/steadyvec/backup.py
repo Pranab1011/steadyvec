@@ -9,7 +9,8 @@ class Backup:
 
     main and model are provider names such as "openai/text-embedding-3-small", or functions wrapped with
     embedding_model. translator is a Hugging Face repo, an .onnx file, or a function wrapped with translation_model.
-    Leave out model and translator to use the defaults.
+    Leave out model and translator to use the defaults. If model is the same model from another provider, nothing
+    is translated.
 
     Create it when your app starts, not during an outage: this is when the translator is downloaded.
     """
@@ -21,17 +22,19 @@ class Backup:
         if callable(translator) and not isinstance(translator, Translator):
             raise TypeError("Wrap your translation function with @translation_model(from, to) first.")
 
-        if not isinstance(translator, Translator):
+        same_model = model_name(backup_name) == model_name(main_name)
+        if not isinstance(translator, Translator) and not (same_model and translator is None):
             location = translator or listed_translator(main_name, backup_name)
             translator = load_translator(location, backup_name, main_name)
-        if (translator.source, translator.target) != (model_name(backup_name), model_name(main_name)):
+        if translator and (translator.source, translator.target) != (model_name(backup_name), model_name(main_name)):
             raise ValueError(f"This translator goes from {translator.source} to {translator.target}, "
                              f"but you need one from {backup_name} to {main_name}.")
         self.translate = translator
         self.embed = model if isinstance(model, EmbeddingModel) else connect(model, api_key)
 
     def __call__(self, texts):
-        return self.translate(self.embed(texts))
+        vectors = self.embed(texts)
+        return self.translate(vectors) if self.translate else vectors
 
 
 def name_of(model):
