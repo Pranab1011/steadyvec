@@ -65,7 +65,7 @@ pip install "git+https://github.com/Pranab1011/steadyvec"
 Say which model each of your functions calls, join them, and use the result in place of your old function:
 
 ```python
-from steadyvec import Embedder, embedding_model
+from steadyvec import Embedder, embedding_model, translation_model
 
 @embedding_model("intfloat/multilingual-e5-large")
 def main_model(texts):
@@ -75,44 +75,55 @@ def main_model(texts):
 def backup_model(texts):
     ...
 
-embed = Embedder(main_model, backup_model)
+@translation_model("BAAI/bge-m3", "intfloat/multilingual-e5-large")
+def translator(vectors):
+    ...  # call your translation server: the backup's vectors in, one translated vector each out
+
+embed = Embedder(main_model, backup_model, translator)
 
 vectors = embed(["Where is my order?"])
 ```
 
-Your database, your index and the rest of your code stay as they are. The models can run anywhere, because
-SteadyVec only calls your functions. It uses their names to find a [translator](src/steadyvec/catalogue.json),
-which it downloads once and runs inside your app.
+Your database, your index and the rest of your code stay as they are. The models and the translator can run
+anywhere, because SteadyVec only calls your functions. The [example](examples/own_servers.py) shows them filled in.
 
-To choose the translator yourself, pass a Hugging Face repo, an `.onnx` file or your own function:
+### If your translator is on Hugging Face
+
+Host it on an [Inference Endpoint](https://huggingface.co/docs/inference-endpoints), set `HF_TOKEN` to your Hugging
+Face key, and pass the endpoint's address in place of the function:
 
 ```python
-from steadyvec import translation_model
-
-@translation_model("BAAI/bge-m3", "intfloat/multilingual-e5-large")
-def my_translator(vectors):
-    ...
-
-embed = Embedder(main_model, backup_model, my_translator)
+embed = Embedder(main_model, backup_model, "https://your-endpoint.endpoints.huggingface.cloud")
 ```
+
+The endpoint gets `{"inputs": [[0.1, 0.2, ...], ...]}` and should return a list of translated vectors in the same order.
+
+Hugging Face doesn't serve the [ready-made translators we list](src/steadyvec/catalogue.json) by itself, so a key
+alone isn't enough. They also need a small [handler](https://huggingface.co/docs/inference-endpoints/engines/toolkit)
+file that loads the model and answers in that format.
 
 ### If your models are on OpenAI or OpenRouter
 
-You don't need to write the functions. Set `OPENAI_API_KEY` and `OPENROUTER_API_KEY`, then use names:
+You don't need to write their functions. Set `OPENAI_API_KEY` and `OPENROUTER_API_KEY`, then use names:
 
 ```python
 embed = Embedder(
     main="openai/text-embedding-3-small",
     backup="openrouter/qwen/qwen3-embedding-8b",
+    translator="https://your-endpoint.endpoints.huggingface.cloud",
 )
 ```
+
+If the backup is the same model from another provider, leave the translator out.
 
 ### Good to know
 
 - **Give your main function a short timeout.** SteadyVec can only switch once your function gives up, and some
   libraries wait for minutes by default.
-- **Create `embed` when your app starts.** The translator is downloaded then. After that it needs no network.
-- **Try the backup when you deploy,** with `embed.backup(["test"])`. A wrong key is better found before an outage.
+- **Host the translator away from your main provider.** It has to be working during the outage. If it shuts down when
+  idle, the first searches of an outage may fail while it starts.
+- **Try the backup regularly,** with `embed.backup(["test"])`. It also calls the translator, so you find a wrong key or
+  a stopped server before an outage does.
 - **Note what you save during an outage.** `vectors.translated` says whether a result was translated, and
   `vectors.model` says which model made it. Embed those items again afterwards.
 - **Use plain text.** The listed translators were trained on text with nothing added. If your model is set up to
@@ -178,11 +189,11 @@ both maps, you can work out how to turn one map to match the other.
 
 <sub>An illustration in two dimensions. Real embeddings have hundreds or thousands, and the match is never exact.</sub>
 
-**Before any outage**, the conversion is learned from texts embedded with both models. SteadyVec uses translators
+**Before any outage**, the conversion is learned from texts embedded with both models. You can host a translator
 others have already trained. Training one on your own texts is planned. Either way, it can't be done during the
 outage, because it needs the main model to be working.
 
-**During an outage**, converting a vector is a small calculation on your own machine.
+**During an outage**, SteadyVec sends the backup's vectors to your translator, and gets back vectors that fit your index.
 
 ### Does it work?
 
@@ -207,7 +218,8 @@ same model is useful either way.
 
 ## Related projects
 
-Others have worked on parts of this. SteadyVec uses Queryn's translators, each pinned to a fixed version.
+Others have worked on parts of this. SteadyVec doesn't include a translator. It calls the one you host,
+and lists Queryn's as ready-made ones to choose from.
 
 | Project | What it does |
 |---|---|
@@ -226,7 +238,7 @@ switching back and repairing. If you know of one, please [tell us](https://githu
 - [ ] **Benchmark:** translated search against keyword search and full re-embedding, on public data
 - [ ] **First release** on PyPI, once it has run against live providers
 - [ ] **Trust check, outage log and repair**
-- [ ] **Larger translators:** run one on your own server instead of inside your app
+- [ ] **Hosting help:** ready-made files for putting a translator on Hugging Face or your own server
 - [ ] **Train your own:** pick a good sample of your texts, train a small translator on it and measure the
       result, on your own machine or in your own cloud
 

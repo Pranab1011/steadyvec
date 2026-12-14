@@ -1,33 +1,17 @@
+import json
+
+import httpx
 import numpy as np
-import onnx
 import pytest
-from onnx import TensorProto, helper
 
 from steadyvec import find_translators, translation_model
 from steadyvec.catalogue import CATALOGUE, MODELS, model_name
-from steadyvec.translators import load_translator
+from steadyvec.translators import BATCH_SIZE, connect_translator, hugging_face_endpoint
+
+ENDPOINT = "https://abc123.us-east-1.aws.endpoints.huggingface.cloud"
 
 
-def save_translator(path, matrix):
-    rows, columns = matrix.shape
-    graph = helper.make_graph(
-        [helper.make_node("MatMul", ["vectors", "matrix"], ["translated"])],
-        "translator",
-        [helper.make_tensor_value_info("vectors", TensorProto.FLOAT, ["batch", rows])],
-        [helper.make_tensor_value_info("translated", TensorProto.FLOAT, ["batch", columns])],
-        [helper.make_tensor("matrix", TensorProto.FLOAT, matrix.shape, matrix.flatten())],
-    )
-    onnx.save(helper.make_model(graph, opset_imports=[helper.make_opsetid("", 17)], ir_version=10), path)
-    return str(path)
-
-
-def test_own_translator_file(tmp_path):
-    swap_axes = np.array([[0, 3], [3, 0]], dtype=np.float32)
-    translate = load_translator(save_translator(tmp_path / "mine.onnx", swap_axes), "model-a", "model-b")
-    np.testing.assert_allclose(translate([[1, 0], [0, 1]]), [[0, 1], [1, 0]])
-
-
-def test_own_translator_function():
+def test_own_translator():
     @translation_model("model-a", "model-b")
     def double(vectors):
         return (vectors * 2).tolist()
@@ -41,24 +25,46 @@ def test_translator_returning_too_few_vectors_is_refused():
         drop_one([[1, 0], [0, 1]])
 
 
-def test_file_with_the_wrong_length_is_refused_when_loaded(tmp_path):
-    path = save_translator(tmp_path / "mine.onnx", np.eye(1024, 8, dtype=np.float32))
-    with pytest.raises(ValueError, match="length 8 for openai/text-embedding-3-small, which uses 1536"):
-        load_translator(path, "bge-m3", "openai/text-embedding-3-small")
+def test_translator_returning_the_wrong_length_is_refused():
+    short = translation_model("bge-m3", "openai/text-embedding-3-small")(lambda vectors: vectors)
+    with pytest.raises(ValueError, match="length 1536, but returned 1024"):
+        short(np.eye(1024)[:1])
 
 
-def test_listed_repo_is_pinned_and_others_are_not(tmp_path, monkeypatch):
-    asked = {}
+def test_hugging_face_endpoint_gets_the_key_and_small_batches():
+    sizes = []
 
-    def download(repo, filename, revision):
-        asked[repo] = revision
-        return save_translator(tmp_path / "model.onnx", np.eye(1024, dtype=np.float32))
+    def answer(request):
+        assert request.headers["Authorization"] == "Bearer secret"
+        vectors = json.loads(request.content)["inputs"]
+        sizes.append(len(vectors))
+        return httpx.Response(200, json=[[-n for n in vector] for vector in vectors])
 
-    monkeypatch.setattr("steadyvec.translators.hf_hub_download", download)
-    listed = CATALOGUE["translators"][0]
-    load_translator(listed["repo"], listed["from"], listed["to"])
-    load_translator("someone/else", "model-a", "model-b")
-    assert asked == {listed["repo"]: listed["revision"], "someone/else": None}
+    translate = hugging_face_endpoint(ENDPOINT, "secret", httpx.MockTransport(answer))
+    vectors = np.arange(2 * (BATCH_SIZE + 3), dtype=np.float32).reshape(-1, 2)
+    np.testing.assert_array_equal(translate(vectors), -vectors)
+    assert sizes == [BATCH_SIZE, 3]
+
+
+def test_hugging_face_key_comes_from_the_environment(monkeypatch):
+    monkeypatch.delenv("HF_TOKEN", raising=False)
+    with pytest.raises(ValueError, match="Set HF_TOKEN"):
+        connect_translator(ENDPOINT, "bge-m3", "multilingual-e5-large")
+    monkeypatch.setenv("HF_TOKEN", "secret")
+    translator = connect_translator(ENDPOINT, "BAAI/bge-m3", "intfloat/multilingual-e5-large")
+    assert (translator.source, translator.target) == ("bge-m3", "multilingual-e5-large")
+
+
+@pytest.mark.parametrize("address", [
+    "https://translator.example.com",
+    "http://abc123.endpoints.huggingface.cloud",
+    "https://endpoints.huggingface.cloud.example.com",
+    "QuerynAi/queryn-adapter-bge-m3_to_te3-small",
+])
+def test_the_hugging_face_key_goes_nowhere_else(address, monkeypatch):
+    monkeypatch.setenv("HF_TOKEN", "secret")
+    with pytest.raises(ValueError, match="wrap a function with @translation_model"):
+        connect_translator(address, "bge-m3", "multilingual-e5-large")
 
 
 @pytest.mark.parametrize("written", ["bge-m3", "BAAI/bge-m3", "openrouter/baai/bge-m3"])
@@ -78,8 +84,5 @@ def test_find_translators_puts_the_most_similar_first():
     assert find_translators("openrouter/amazon/titan-embed-text-v2") == []
 
 
-@pytest.mark.parametrize("name", MODELS)
-def test_default_backup_has_a_translator(name):
-    default = MODELS[name].get("default_backup")
-    pairs = {(t["from"], t["to"]) for t in CATALOGUE["translators"]}
-    assert default is None or (default, name) in pairs
+def test_the_catalogue_only_names_models_it_describes():
+    assert {name for t in CATALOGUE["translators"] for name in (t["from"], t["to"])} <= set(MODELS)

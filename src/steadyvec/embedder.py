@@ -27,7 +27,7 @@ class Embedder:
     next call tries it again. Pass outage to decide for yourself which errors should switch.
     """
 
-    def __init__(self, main, backup=None, translator=None, *, timeout=10, retry_after=60, outage=is_outage):
+    def __init__(self, main, backup, translator=None, *, timeout=10, retry_after=60, outage=is_outage):
         self.backup = Backup(main, backup, translator)
         self.main = main if isinstance(main, EmbeddingModel) else connect(main, timeout=timeout)
         self.retry_after = retry_after

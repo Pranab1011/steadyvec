@@ -1,6 +1,7 @@
 """Searches an index while its main model is "down", three ways: main model, translated backup and keywords.
 
-    python benchmarks/quick_check.py mteb/scifact local/BAAI/bge-small-en-v1.5 local/intfloat/multilingual-e5-large
+    python benchmarks/quick_check.py mteb/scifact openai/text-embedding-3-small openrouter/qwen/qwen3-embedding-8b \\
+        https://your-translator.endpoints.huggingface.cloud
 """
 
 import argparse
@@ -73,6 +74,7 @@ def main():
     parser.add_argument("dataset")
     parser.add_argument("main")
     parser.add_argument("backup")
+    parser.add_argument("translator", help="address of a Hugging Face endpoint")
     parser.add_argument("--reembed", action="store_true", help="also index every document with the backup model")
     args = parser.parse_args()
 
@@ -81,7 +83,7 @@ def main():
     wanted = list(relevant.values())
 
     main_model = connect(args.main)
-    backup = Backup(args.main, args.backup)
+    backup = Backup(args.main, args.backup, args.translator)
     index = cached(f"{args.dataset}-docs-{args.main}", main_model, texts)
     main_questions = cached(f"{args.dataset}-queries-{args.main}", main_model, questions)
     backup_questions = cached(f"{args.dataset}-queries-{args.backup}", backup.embed, questions)

@@ -1,12 +1,12 @@
 {
   "models": {
-    "text-embedding-3-small": {"dimensions": 1536, "hosts": ["openai/text-embedding-3-small", "openrouter/openai/text-embedding-3-small"], "default_backup": "qwen3-embedding-8b"},
+    "text-embedding-3-small": {"dimensions": 1536, "hosts": ["openai/text-embedding-3-small", "openrouter/openai/text-embedding-3-small"]},
     "text-embedding-ada-002": {"dimensions": 1536, "hosts": ["openai/text-embedding-ada-002", "openrouter/openai/text-embedding-ada-002"]},
-    "qwen3-embedding-8b": {"dimensions": 4096, "hosts": ["openrouter/qwen/qwen3-embedding-8b"], "default_backup": "text-embedding-3-small"},
-    "bge-m3": {"dimensions": 1024, "hosts": ["openrouter/baai/bge-m3"], "default_backup": "qwen3-embedding-8b"},
-    "multilingual-e5-large": {"dimensions": 1024, "hosts": ["openrouter/intfloat/multilingual-e5-large", "local/intfloat/multilingual-e5-large"], "default_backup": "qwen3-embedding-8b"},
-    "pplx-embed-v1-0.6b": {"dimensions": 1024, "hosts": ["openrouter/perplexity/pplx-embed-v1-0.6b"], "default_backup": "qwen3-embedding-8b"},
-    "bge-small-en-v1.5": {"dimensions": 384, "hosts": ["local/BAAI/bge-small-en-v1.5"], "default_backup": "qwen3-embedding-8b"}
+    "qwen3-embedding-8b": {"dimensions": 4096, "hosts": ["openrouter/qwen/qwen3-embedding-8b"]},
+    "bge-m3": {"dimensions": 1024, "hosts": ["openrouter/baai/bge-m3"]},
+    "multilingual-e5-large": {"dimensions": 1024, "hosts": ["openrouter/intfloat/multilingual-e5-large", "local/intfloat/multilingual-e5-large"]},
+    "pplx-embed-v1-0.6b": {"dimensions": 1024, "hosts": ["openrouter/perplexity/pplx-embed-v1-0.6b"]},
+    "bge-small-en-v1.5": {"dimensions": 384, "hosts": ["local/BAAI/bge-small-en-v1.5"]}
   },
   "translators": [
     {"from": "multilingual-e5-large", "to": "bge-m3", "repo": "QuerynAi/queryn-adapter-me5-large_to_bge-m3", "revision": "753ba72729fe3cafc214091c9b0199d055c295af", "similarity": 0.892},

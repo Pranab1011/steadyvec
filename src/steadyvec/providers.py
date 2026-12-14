@@ -37,30 +37,38 @@ def connect(name, api_key=None, timeout=30):
 def api_model(url, model, api_key, timeout=30, transport=None):
     client = httpx.Client(headers={"Authorization": f"Bearer {api_key}"}, timeout=timeout, transport=transport)
 
-    def request(texts):
-        response = client.post(f"{url}/embeddings", json={"model": model, "input": texts, "encoding_format": "float"})
-        response.raise_for_status()
-        body = response.json()
-        # OpenRouter can report a failure with a 200 status.
-        if "data" not in body:
-            error = body.get("error", {})
-            raise ProviderError(f"{model} returned no embeddings: {error.get('message', body)}", error.get("code"))
-        return [item["embedding"] for item in sorted(body["data"], key=lambda item: item["index"])]
-
     def embed(texts):
         vectors = []
         for start in range(0, len(texts), BATCH_SIZE):
-            batch = texts[start:start + BATCH_SIZE]
-            try:
-                vectors += request(batch)
-            except (httpx.HTTPError, ProviderError) as error:
-                if not worth_repeating(error):
-                    raise
-                time.sleep(1)
-                vectors += request(batch)
+            body = post(client, f"{url}/embeddings",
+                        {"model": model, "input": texts[start:start + BATCH_SIZE], "encoding_format": "float"})
+            if "data" not in body:
+                raise ProviderError(f"{model} returned no embeddings: {body}")
+            vectors += [item["embedding"] for item in sorted(body["data"], key=lambda item: item["index"])]
         return vectors
 
     return embed
+
+
+def post(client, url, body):
+    try:
+        return post_once(client, url, body)
+    except (httpx.HTTPError, ProviderError) as error:
+        if not worth_repeating(error):
+            raise
+    time.sleep(1)
+    return post_once(client, url, body)
+
+
+def post_once(client, url, body):
+    response = client.post(url, json=body)
+    response.raise_for_status()
+    answer = response.json()
+    # OpenRouter can report a failure with a 200 status.
+    if isinstance(answer, dict) and answer.get("error"):
+        error = answer["error"] if isinstance(answer["error"], dict) else {"message": answer["error"]}
+        raise ProviderError(f"{url} returned an error: {error.get('message')}", error.get("code"))
+    return answer
 
 
 def worth_repeating(error):

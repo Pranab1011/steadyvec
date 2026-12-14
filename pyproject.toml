@@ -5,13 +5,13 @@ description = "Keep vector search working when your embedding provider goes down
 readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.11"
-dependencies = ["httpx>=0.27", "huggingface-hub>=0.30", "numpy>=1.26", "onnxruntime>=1.20"]
+dependencies = ["httpx>=0.27", "numpy>=1.26"]
 
 [project.optional-dependencies]
 local = ["fastembed>=0.7"]
 
 [dependency-groups]
-dev = ["bm25s>=0.2", "fastembed>=0.7", "onnx>=1.17", "pystemmer>=2.2", "pytest>=8"]
+dev = ["bm25s>=0.2", "fastembed>=0.7", "huggingface-hub>=0.30", "pystemmer>=2.2", "pytest>=8"]
 
 [build-system]
 requires = ["uv_build>=0.8,<2"]
