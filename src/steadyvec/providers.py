@@ -1,7 +1,8 @@
 import os
 
 import httpx
-import numpy as np
+
+from steadyvec.models import EmbeddingModel
 
 # Both speak OpenAI's embeddings format.
 APIS = {
@@ -12,17 +13,17 @@ BATCH_SIZE = 96
 
 
 def connect(name, api_key=None):
-    """Turn a name like "openrouter/qwen/qwen3-embedding-8b" into a function from texts to vectors."""
+    """Turn a name like "openrouter/qwen/qwen3-embedding-8b" into a model you can call."""
     provider, _, model = name.partition("/")
     if provider == "local":
-        return local_model(model)
+        return EmbeddingModel(name, local_model(model))
     if provider not in APIS:
         raise ValueError(f"Unknown provider in {name!r}. Start the name with one of: {', '.join([*APIS, 'local'])}.")
     url, key_name = APIS[provider]
     api_key = api_key or os.environ.get(key_name)
     if not api_key:
         raise ValueError(f"{name} needs an API key. Set {key_name} or pass api_key.")
-    return api_model(url, model, api_key)
+    return EmbeddingModel(name, api_model(url, model, api_key))
 
 
 def api_model(url, model, api_key, transport=None):
@@ -39,7 +40,7 @@ def api_model(url, model, api_key, transport=None):
             if "data" not in body:
                 raise RuntimeError(f"{model} returned no embeddings: {body.get('error', body)}")
             vectors += [item["embedding"] for item in sorted(body["data"], key=lambda item: item["index"])]
-        return np.array(vectors, dtype=np.float32)
+        return vectors
 
     return embed
 
@@ -50,4 +51,4 @@ def local_model(model):
     except ImportError as error:
         raise ImportError('Local models need an extra: pip install "steadyvec[local]"') from error
     loaded = TextEmbedding(model)
-    return lambda texts: np.array(list(loaded.embed(texts)), dtype=np.float32)
+    return lambda texts: list(loaded.embed(texts))

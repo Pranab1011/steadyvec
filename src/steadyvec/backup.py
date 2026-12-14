@@ -1,23 +1,45 @@
+from steadyvec.catalogue import MODELS, find_translators, model_name
+from steadyvec.models import EmbeddingModel
 from steadyvec.providers import connect
-from steadyvec.translators import CATALOGUE, MODELS, Translator, find_translators, model_name
+from steadyvec.translators import Translator, load_translator
 
 
 class Backup:
     """Embeds text with a backup model and returns vectors that fit the main model's index.
 
+    main and model are provider names such as "openai/text-embedding-3-small", or functions wrapped with
+    embedding_model. translator is a Hugging Face repo, an .onnx file, or a function wrapped with translation_model.
+    Leave out model and translator to use the defaults.
+
     Create it when your app starts, not during an outage: this is when the translator is downloaded.
     """
 
     def __init__(self, main, model=None, translator=None, api_key=None):
-        self.main = main
-        self.model = model or default_backup(main)
-        source = translator or listed_translator(main, self.model)
-        self.translate = Translator.load(source)
-        check_fit(main, self.model, source, self.translate)
-        self.embed = connect(self.model, api_key)
+        main_name = name_of(main)
+        model = model or default_backup(main_name)
+        backup_name = name_of(model)
+        if callable(translator) and not isinstance(translator, Translator):
+            raise TypeError("Wrap your translation function with @translation_model(from, to) first.")
+
+        if not isinstance(translator, Translator):
+            location = translator or listed_translator(main_name, backup_name)
+            translator = load_translator(location, backup_name, main_name)
+        if (translator.source, translator.target) != (model_name(backup_name), model_name(main_name)):
+            raise ValueError(f"This translator goes from {translator.source} to {translator.target}, "
+                             f"but you need one from {backup_name} to {main_name}.")
+        self.translate = translator
+        self.embed = model if isinstance(model, EmbeddingModel) else connect(model, api_key)
 
     def __call__(self, texts):
         return self.translate(self.embed(texts))
+
+
+def name_of(model):
+    if isinstance(model, EmbeddingModel):
+        return model.name
+    if callable(model):
+        raise TypeError("Wrap your embedding function with @embedding_model(name) first, so we know which model it is.")
+    return model
 
 
 def default_backup(main):
@@ -35,16 +57,3 @@ def listed_translator(main, model):
     sources = ", ".join(t["from"] for t in known) or "none"
     raise ValueError(f"No known translator from {model} to {main}. Known backups for it: {sources}. "
                      "To use your own, pass translator.")
-
-
-def check_fit(main, model, source, translator):
-    # A translator used backwards can still return vectors of the right length, so compare names as well.
-    for listed in CATALOGUE["translators"]:
-        if listed["repo"] == source and (model_name(model) not in (listed["from"], None)
-                                         or model_name(main) not in (listed["to"], None)):
-            raise ValueError(f"{source} goes from {listed['from']} to {listed['to']}. "
-                             f"This needs one from {model} to {main}.")
-    for host, actual, verb in ((model, translator.dimensions_in, "takes"), (main, translator.dimensions_out, "returns")):
-        expected = MODELS.get(model_name(host), {}).get("dimensions", actual)
-        if actual != expected:
-            raise ValueError(f"{source} {verb} vectors of length {actual}, but {host} uses {expected}.")

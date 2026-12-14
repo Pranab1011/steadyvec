@@ -18,7 +18,7 @@ def test_long_lists_are_split_and_order_is_kept():
     embed = api_model("https://example.test/v1", "some-model", "key", httpx.MockTransport(answer))
     vectors = embed([str(n) for n in range(BATCH_SIZE + 4)])
     assert sizes == [BATCH_SIZE, 4]
-    assert vectors[:, 0].tolist() == list(range(BATCH_SIZE + 4))
+    assert [vector[0] for vector in vectors] == list(range(BATCH_SIZE + 4))
 
 
 @pytest.mark.parametrize("response, error", [
